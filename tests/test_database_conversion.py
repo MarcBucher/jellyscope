@@ -164,6 +164,8 @@ with db.connect(source) as conn:
         ("INSERT INTO prowlarr_sample (sampled_at, indexer_id, failing_since, skipped_until, last_failure)"
          " VALUES (?, 1, '2026-11-15 06:33:00', '2026-11-15 06:38:34', '2026-11-15 06:37:34')", (T,)),
         # A webhook with its token and chosen events.
+        # What the administrator keeps on the clean-up page.
+        ("INSERT INTO cleanup_keep (title_key, name, kept_at) VALUES ('movie:603', 'Film', ?)", (T,)),
         ("INSERT INTO webhooks (id, name, url, token, events, enabled, created_at) VALUES (3, 'Flowyard',"
          " 'https://flow.example/webhook/abc', 'token-123', 'arr.health.problem,playback.started', 1, ?)", (T,)),
     ):

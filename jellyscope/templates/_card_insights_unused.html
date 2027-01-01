@@ -65,6 +65,7 @@
     {{ whole_table_button(dead.rows | length) }}
     <p class="card-note" style="margin-top:12px">
         {{ _("Jellyscope never deletes anything and cannot. It only shows you where to look.") }}
+        {% if may_open("/video/cleanup") %}<a href="/video/cleanup">{{ _("Work through it on the Clean-up page") }} &rarr;</a>{% endif %}
     </p>
     {% else %}
     <p class="chart-empty">{{ _("No unwatched content, or not enough history yet.") }}</p>

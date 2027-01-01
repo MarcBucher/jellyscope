@@ -88,6 +88,8 @@ SECTIONS: tuple[Section, ...] = (
         Page("overview", "Overview", "/video/overview", ("/video/overview",)),
         Page("compare", "Comparison", "/video/compare", ("/video/compare",)),
         Page("insights", "Insights", "/video/insights", ("/video/insights",)),
+        # Only the administrator's: its address belongs to no area (access.py), so nobody else may open it.
+        Page("cleanup", "Clean-up", "/video/cleanup", ("/video/cleanup",)),
         Page("languages", "Languages", "/video/languages", ("/video/languages",)),
     ), available=has_video),
     Section("music", "Music", (

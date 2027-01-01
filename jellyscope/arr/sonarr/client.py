@@ -27,8 +27,10 @@ SETTINGS_PREFIX = "arr_sonarr"
 # need no separate look-up.
 INCLUDE = {"includeSeries": "true", "includeEpisode": "true"}
 # What is taken from the list of series (see SonarrClient.titles). The rest of a record (cast,
-# images, seasons, files) is dropped already while the answer is parsed.
-TITLE_FIELDS = ("id", "title", "tmdbId", "tvdbId", "imdbId", "added", "titleSlug")
+# images, files) is dropped already while the answer is parsed. Of the seasons only what says whether more
+# episodes are to come (titles._open_seasons).
+TITLE_FIELDS = ("id", "title", "tmdbId", "tvdbId", "imdbId", "added", "titleSlug", "seasons", "seasonNumber", "monitored",
+                "statistics", "nextAiring", "episodeFileCount", "totalEpisodeCount")
 # The fields read from the queue for the live card (from the record and from the embedded series and
 # episode). The app's messages and paths are left out on purpose.
 QUEUE_FIELDS = ("records", "totalRecords", "id", "title", "series", "episode", "seriesId", "episodeId",

@@ -205,7 +205,7 @@ try:
 finally:
     json.loads = original_loads
     handlers["sonarr"] = sonarr_handler(requests)
-check(fetched == [{"id": 1, "title": "A", "tmdbId": 5, "tvdbId": 7, "imdbId": "tt0000001"}, {"id": 2, "title": "C", "tmdbId": 6}],
+check(fetched == [{"id": 1, "title": "A", "tmdbId": 5, "tvdbId": 7, "imdbId": "tt0000001", "seasons": [{"seasonNumber": 1, "statistics": {}}]}, {"id": 2, "title": "C", "tmdbId": 6}],
       f"only a few fields of every series stay from the list of series ({fetched})")
 check(where_parsed == [False], f"and it is parsed outside the asyncio loop, in a thread ({where_parsed})")
 
