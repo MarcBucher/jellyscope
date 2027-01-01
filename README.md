@@ -58,8 +58,10 @@ It lists what has been quiet for 60 days (or 30, 90 or a year): **finished
 seasons**, which somebody has watched to the last episode, **unused movies**
 and **unused seasons**. A season waits while anybody is still watching the
 series (until they finish a later season), while it is getting new episodes
-and, with Sonarr connected, while Sonarr expects more. *Keep* takes a title
-off the list for good, also when its file is replaced by a better one.
+and, with Sonarr connected, while Sonarr expects more. The page starts with
+titles somebody has played before (*Already played*); *Never played* has those
+nobody got round to yet, the longest waiting first. *Keep* takes a title off
+the list for good, also when its file is replaced by a better one.
 
 **Overview** shows what is playing right now, what was added, and the
 numbers for the chosen period.

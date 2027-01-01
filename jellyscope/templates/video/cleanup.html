@@ -43,6 +43,11 @@
         <a {{ chosen(days == quiet_days) }} data-keep-scroll href="/video/cleanup?days={{ days }}">{{ _(label) }}</a>
         {% endfor %}
     </div>
+    <div class="filters">
+        {% for value, label in shows %}
+        <a {{ chosen(value == show) }} data-keep-scroll href="/video/cleanup?show={{ value }}">{{ _(label) }}</a>
+        {% endfor %}
+    </div>
 </div>
 
 <div class="kpi-row">
@@ -54,6 +59,10 @@
 <div class="card">
     <p class="card-note">{{ _("Jellyscope never deletes anything and cannot. It only shows you where to look.") }}
         {{ _("Before you delete a season, stop monitoring it in Sonarr, otherwise Sonarr may download it again.") }}</p>
+    {% if show == "never" %}
+    <p class="card-note" style="margin-top:8px">{{ _("Whoever asked for these may not have got round to them yet. The longest waiting come first.") }}
+        {% if cleanup.history_from and cleanup.history_complete %}{{ _("The history starts {date}: what was played before that is not known here.").format(date=cleanup.history_from | date) }}{% endif %}</p>
+    {% endif %}
     {% if not cleanup.history_complete %}
     <p class="card-note" style="margin-top:8px">
         {% if cleanup.history_from %}{{ _("The history starts {date}: what was played before that is not known here.").format(date=cleanup.history_from | date) }}
@@ -62,19 +71,22 @@
     {% endif %}
 </div>
 
+{# What nobody has played cannot be finished. #}
+{% if show != "never" %}
 {% call(row) group_card(_("Finished seasons"), _("somebody has watched every episode, and nobody is still watching"), cleanup.finished_seasons,
         ((_("Title"), ""), (_("Episodes"), "num desktop-only"), (_("Size"), "num"), (_("Finished by"), "num desktop-only"), (_("Last played"), "num desktop-only")),
-        _("No finished season has been quiet for this long.")) %}
+        _("Nothing here for this choice.")) %}
     <td class="strong truncate" title="{{ season_name(row) }}">{% call link("/series/" ~ row.series_id) %}{{ season_name(row) }}{% endcall %}</td>
     <td class="num desktop-only">{{ row.episode_count }}</td>
     <td class="num strong">{{ row.size_bytes | bytes }}</td>
     <td class="num desktop-only">{{ _("{n} of {total}").format(n=row.finished_by, total=row.viewers) }}</td>
     <td class="num muted desktop-only">{{ row.last_played | date }}</td>
 {% endcall %}
+{% endif %}
 
 {% call(row) group_card(_("Unused movies"), _("recently added titles excluded"), cleanup.unused_movies,
         ((_("Title"), ""), (_("Size"), "num"), (_("Added"), "num desktop-only"), (_("Last played"), "num desktop-only")),
-        _("No movie has been unused for this long.")) %}
+        _("Nothing here for this choice.")) %}
     <td class="strong truncate" title="{{ row.name }}">{% call link("/item/" ~ row.id) %}{{ row.name }}{% endcall %}
         {% if row.production_year %}<span class="muted">({{ row.production_year }})</span>{% endif %}</td>
     <td class="num strong">{{ row.size_bytes | bytes }}</td>
@@ -82,9 +94,9 @@
     <td class="num muted desktop-only">{{ row.last_played | date if row.last_played else "–" }}</td>
 {% endcall %}
 
-{% call(row) group_card(_("Unused seasons"), _("not one episode played, and nobody is watching the series"), cleanup.unused_seasons,
+{% call(row) group_card(_("Unused seasons"), _("not one episode played in the chosen time, and nobody is watching the series"), cleanup.unused_seasons,
         ((_("Title"), ""), (_("Episodes"), "num desktop-only"), (_("Size"), "num"), (_("Added"), "num desktop-only"), (_("Last played"), "num desktop-only")),
-        _("No season has been unused for this long.")) %}
+        _("Nothing here for this choice.")) %}
     <td class="strong truncate" title="{{ season_name(row) }}">{% call link("/series/" ~ row.series_id) %}{{ season_name(row) }}{% endcall %}</td>
     <td class="num desktop-only">{{ row.episode_count }}</td>
     <td class="num strong">{{ row.size_bytes | bytes }}</td>

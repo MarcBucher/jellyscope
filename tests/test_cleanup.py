@@ -254,6 +254,33 @@ page = cleanup.overview(60)["unused_movies"]
 check(len(page["rows"]) == 100 and page["title_count"] == 152 and page["size_bytes"] == 2 * GB + 150 * 151 // 2
       and page["rows"][0]["size_bytes"] == GB, "the biggest hundred are shown, all are counted", (len(page["rows"]), page["title_count"]))
 
+print("--- played before, never played, both ---")
+clear()
+for film, added, size in (("seen", 900, 1), ("seen-big", 800, 5), ("waiting", 900, 2), ("waiting-longer", 1200, 1), ("undated", 1, 9)):
+    item(film, "Movie", added, size=size, tmdb_id=film)
+with db.connect() as conn:
+    conn.execute("UPDATE items SET date_created = NULL WHERE id = 'undated'")
+play("seen", 100)
+play("seen-big", 100)
+play("waiting", 100, seconds=60)
+season("begun", 1, 3)
+play("begun-1-1", 100)
+season("unopened", 1)
+season("done", 1)
+whole("done", 1, 100)
+
+
+def shown(show: str) -> list[list[str]]:
+    page = cleanup.overview(60, show)
+    return [[r["key"].split(":", 1)[1] for r in page[g]["rows"]] for g in ("finished_seasons", "unused_movies", "unused_seasons")]
+
+
+check(shown("played") == [["done:1"], ["seen-big", "seen"], ["begun:1"]], "played before, the biggest first", shown("played"))
+check(shown("never") == [[], ["waiting-longer", "waiting", "undated"], ["unopened:1"]],
+      "never played (a click is no play), the longest waiting first, without a date last", shown("never"))
+check([sorted(a + b) for a, b in zip(shown("played"), shown("never"))] == [sorted(g) for g in shown("all")], "together they are all", shown("all"))
+check(cleanup.overview(60, "never")["title_count"] == 4 and cleanup.overview(60, "never")["size_bytes"] == 12 + 2 * GB, "the sums follow the choice")
+
 print("--- keep ---")
 clear()
 item("film", "Movie", tmdb_id="603")
@@ -278,6 +305,13 @@ connect_radarr()
 with db.connect() as conn:
     conn.execute("INSERT INTO radarr_title (title_id, name, tmdb_id, synced_at) VALUES (1, 'F', '603', ?)", (db.utcnow(),))
 admin, reader = login("admin"), login("reader")
+check("Nothing here" in admin.get("/video/cleanup").text and 'value="movie:603"' not in admin.get("/video/cleanup").text,
+      "the page starts with what has been played before")
+text = admin.get("/video/cleanup?show=never").text
+check('value="movie:603"' in text and "Finished seasons" not in text, "a click shows what nobody has played, without the finished seasons")
+check('value="movie:603"' in admin.get("/video/cleanup?show=nonsense").text, "the choice is remembered, a nonsense one is not taken")
+admin.get("/video/cleanup?show=played")
+play("better-file", 400)
 text = admin.get("/video/cleanup").text
 check('name="title_key" value="movie:603"' in text and "/movie/603" in text and 'value="season:dust:2"' in text, "the movie with its button and link, the kept season")
 check(re.search(r'aria-current="[^"]*"[^>]*href="/video/cleanup\?days=60"|href="/video/cleanup\?days=60"[^>]*aria-current', text) is not None, "60 days by default")

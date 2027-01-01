@@ -27,6 +27,12 @@ from .stats import _bounds
 PERIODS = (30, 60, 90, 365)
 DEFAULT_PERIOD = 60
 
+# Which titles: somebody played them once, nobody has yet, or both. Whoever asked for a title may not have got round to
+# it, so one that has been played is the better candidate and the page starts with those.
+PLAYED, NEVER, ALL = "played", "never", "all"
+SHOWS = (PLAYED, NEVER, ALL)
+DEFAULT_SHOW = PLAYED
+
 # From what part of its length an episode counts as watched to the end. The credits run over the rest.
 FINISHED_SHARE = 0.85
 
@@ -142,23 +148,26 @@ def _season_groups(since: str, grace_until: str) -> tuple[list[dict[str, Any]], 
     return finished, unused
 
 
-def _group(rows: list[dict[str, Any]], kept: set[str]) -> dict[str, Any]:
-    """One table: the biggest titles first, without the kept ones. The count and the size are of all of them, not
-    only of the rows shown. Not under the key `items`: a template would get the dictionary's method instead."""
-    rows = sorted((r for r in rows if r["key"] not in kept), key=lambda r: (-(r["size_bytes"] or 0), r["name"] or "", r["key"]))
+def _group(rows: list[dict[str, Any]], kept: set[str], show: str) -> dict[str, Any]:
+    """One table: the biggest titles first, without the kept ones. Of those nobody has played the longest waiting come
+    first: there the time says more than the size. The count and the size are of all of them, not only of the rows shown. Not under the key `items`: a template would get the dictionary's method instead."""
+    rows = sorted((r for r in rows if r["key"] not in kept and (show == ALL or bool(r["last_played"]) == (show == PLAYED))),
+                  key=lambda r: (-(r["size_bytes"] or 0), r["name"] or "", r["key"]))
+    if show == NEVER:
+        rows.sort(key=lambda r: r["date_created"] or "9999")        # without a date last; the same day by size
     return {"title_count": len(rows), "size_bytes": sum(r["size_bytes"] or 0 for r in rows),
             "rows": app_links.with_app_links(rows[:INSIGHT_ROWS])}
 
 
-def overview(days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+def overview(days: int = DEFAULT_PERIOD, show: str = ALL) -> dict[str, Any]:
     """The whole page: the three groups, their sum, what is kept and since when the history tells anything."""
     since = _bounds(days)[0]
     grace_until = (datetime.now(UTC) - timedelta(days=NEW_ITEM_GRACE_DAYS)).strftime("%Y-%m-%d")
     keeping = kept()
     keys = {k["title_key"] for k in keeping}
     finished, unused = _season_groups(since, grace_until)
-    groups = {"finished_seasons": _group(finished, keys), "unused_movies": _group(_unused_movies(since, grace_until), keys),
-              "unused_seasons": _group(unused, keys)}
+    groups = {"finished_seasons": _group(finished, keys, show), "unused_movies": _group(_unused_movies(since, grace_until), keys, show),
+              "unused_seasons": _group(unused, keys, show)}
     recorded = stats.first_record()
     return {**groups, "title_count": sum(g["title_count"] for g in groups.values()),
             "size_bytes": sum(g["size_bytes"] for g in groups.values()), "kept": keeping,
