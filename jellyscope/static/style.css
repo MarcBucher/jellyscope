@@ -4146,6 +4146,9 @@ input[type="checkbox"].menu-toggle { display: none; }
 @media (max-width: 860px) {
     .desktop-only { display: none; }
     .mobile-only { display: flex; }
+
+    /* The clean-up page: a long title wraps, so that the link and the button stay within reach. */
+    .cleanup-table .truncate { max-width: 34vw; white-space: normal; }
 }
 
 /* The list of forgotten viewers in the History cleanup card. It is not

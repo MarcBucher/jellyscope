@@ -53,6 +53,14 @@ no links. When your browser cannot open the address Jellyscope reads an app
 at (`http://radarr:7878` in Docker), fill in *Address in the browser* in
 *Settings → \*Arr*; for Seerr, set its own *Application URL*.
 
+**Clean-up** is the page for working through it, for the administrator only.
+It lists what has been quiet for 60 days (or 30, 90 or a year): **finished
+seasons**, which somebody has watched to the last episode, **unused movies**
+and **unused seasons**. A season waits while anybody is still watching the
+series, while it is getting new episodes and, with Sonarr connected, while
+Sonarr expects more. *Keep* takes a title off the list for good, also when
+its file is replaced by a better one.
+
 **Overview** shows what is playing right now, what was added, and the
 numbers for the chosen period.
 
@@ -96,6 +104,7 @@ Music and Books have an Overview, a Comparison and Insights of their own
 | **Overview** | Live playbacks, watched time, most active users and titles, transcode share, a "when do people watch" heatmap, the genres watched |
 | **Comparison** | Any two periods side by side: watching, delivery, network, languages, library growth |
 | **Insights** | Dead storage, most transcoded files, upgrade candidates, oversized files, possible duplicates |
+| **Clean-up** | Finished seasons, unused movies and unused seasons, with links to the apps and a *Keep* button; administrator only |
 | **Languages** | Language split in percent, who watches dubbed and who in the original, subtitles, titles with no track in the preferred language |
 | **Music** | Laid out like Movies & series: an overview of listening (how much and when, who listens, the most played at a glance, how it is played), a comparison of two periods and insights (the full charts of albums, artists, tracks and genres, what nobody listens to); a page for every artist. The music library's cards are in the Library. Listening is not counted as watching |
 | **Books** | Laid out like Music: an overview of reading and listening (how much and when, who reads, the most read at a glance, how audiobooks are played), a comparison of two periods and insights (the full charts of books, authors and genres, what nobody opens). The books library's cards are in the Library. Reading is not counted as watching |
@@ -112,7 +121,7 @@ Music and Books have an Overview, a Comparison and Insights of their own
 ### The menu
 
 The menu is split into **sections by the kind of content**, in this order:
-**Movies & series** (Overview, Comparison, Insights, Languages), **Music**
+**Movies & series** (Overview, Comparison, Insights, Clean-up, Languages), **Music**
 (Overview, Comparison, Insights), **Books** (Overview, Comparison,
 Insights), **\*Arr** (one item per connected app: Sonarr, Radarr, Lidarr,
 Readarr - named Chaptarr or Bookshelf when that is the app that answers -
@@ -129,8 +138,8 @@ artist's page stays, like an album's - other pages link to it). The tree
 lives in one place, `jellyscope/navigation.py`.
 
 Addresses are short and English, the section first: `/video/overview`,
-`/video/compare`, `/video/insights`, `/video/languages`, `/music/overview`,
-`/music/compare`, `/music/insights`, `/music/artist/<id>`,
+`/video/compare`, `/video/insights`, `/video/cleanup`, `/video/languages`,
+`/music/overview`, `/music/compare`, `/music/insights`, `/music/artist/<id>`,
 `/books/overview`, `/books/compare`, `/books/insights`, an album at
 `/album/<id>` and a book at `/book/<id>` (both in the Library); `/video`,
 `/music` and `/books` open the section's first page the account may open.
@@ -1936,6 +1945,7 @@ jellyscope/
     ├── web_sessions.py     sign-in sessions kept on the server, so signing out ends them
     ├── jellyfin.py         talking to Jellyfin
     ├── app_links.py        links from Insights to Radarr, Sonarr and Seerr
+    ├── cleanup.py          the clean-up page: finished seasons, unused titles, what is kept
     ├── content_kinds.py    where files of content outside video live (music, books)
     ├── kind_sync.py        what the syncs of music and of books share
     ├── same_title.py       which titles are the same one: a replaced file, a moved title, a merged library

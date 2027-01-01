@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import app_links, chosen, link, long_table, table_window, tile with context %}
+{% block title %}{{ _("Clean-up") }} &middot; Jellyscope{% endblock %}
+
+{# One button of a row: the title's key goes to `action` (keep / release, web/video/cleanup.py). #}
+{% macro row_button(action, key, label, name) %}
+<form method="post" action="/video/cleanup/{{ action }}">
+    <input type="hidden" name="title_key" value="{{ key }}">
+    <button data-keep-scroll class="btn" style="padding:4px 10px; font-size:12.5px" type="submit" aria-label="{{ label }}: {{ name }}">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro season_name(row) %}{{ row.name }}{% if row.season %} &ndash; {{ _("Season {n}").format(n=row.season) }}{% endif %}{% endmacro %}
+
+{# A group: its sum and its table. On a phone only the title, its size and what can be done with it: the button would otherwise
+   be beyond the edge. `with_links` = a column for the apps, only when one of them has a title. #}
+{% macro group_card(heading, note, group, columns, empty) %}
+{%- set cells = caller %}
+{%- set with_links = group.rows | selectattr("app_links") | list | length > 0 %}
+<div class="card">
+    <div class="card-head"><h2>{{ heading }}</h2><p class="card-note">{{ note }}</p></div>
+    {% if group.rows %}
+    <div class="hero">{{ group.size_bytes | bytes }}</div>
+    <div class="delta flat" style="margin-bottom:18px">{{ _n("{n} titles", group.title_count) }}</div>
+    {% set all_columns = columns + (((_("Open in"), ""),) if with_links else ()) + (("", "num"),) %}
+    {% call(row) long_table(group.rows, all_columns, css="cleanup-table") %}
+        {{ cells(row) }}
+        {% if with_links %}<td class="nowrap">{{ app_links(row, season_name(row)) }}</td>{% endif %}
+        <td class="num">{{ row_button("keep", row.key, _("Keep"), season_name(row)) }}</td>
+    {% endcall %}
+    {% else %}<p class="chart-empty">{{ empty }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ _("Clean-up") }}</h1>
+        <p class="subtitle">{{ _("What could go because nobody needs it any more. Keep what is to stay, and it leaves the list.") }}</p>
+    </div>
+    <div class="filters">
+        {% for days, label in quiet_periods %}
+        <a {{ chosen(days == quiet_days) }} data-keep-scroll href="/video/cleanup?days={{ days }}">{{ _(label) }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="kpi-row">
+    {{ tile(_("Space that could be freed"), cleanup.size_bytes | bytes) }}
+    {{ tile(_("Titles#cleanup"), cleanup.title_count | number, note=_("quiet for the chosen time")) }}
+    {{ tile(_("Kept"), cleanup.kept | length | number, note=_("not on the list")) }}
+</div>
+
+<div class="card">
+    <p class="card-note">{{ _("Jellyscope never deletes anything and cannot. It only shows you where to look.") }}
+        {{ _("Before you delete a season, stop monitoring it in Sonarr, otherwise Sonarr may download it again.") }}</p>
+    {% if not cleanup.history_complete %}
+    <p class="card-note" style="margin-top:8px">
+        {% if cleanup.history_from %}{{ _("The history starts {date}: what was played before that is not known here.").format(date=cleanup.history_from | date) }}
+        {% else %}{{ _("Nothing has been recorded yet, so everything looks unused.") }}{% endif %}
+    </p>
+    {% endif %}
+</div>
+
+{% call(row) group_card(_("Finished seasons"), _("somebody has watched every episode, and nobody is still watching"), cleanup.finished_seasons,
+        ((_("Title"), ""), (_("Episodes"), "num desktop-only"), (_("Size"), "num"), (_("Finished by"), "num desktop-only"), (_("Last played"), "num desktop-only")),
+        _("No finished season has been quiet for this long.")) %}
+    <td class="strong truncate" title="{{ season_name(row) }}">{% call link("/series/" ~ row.series_id) %}{{ season_name(row) }}{% endcall %}</td>
+    <td class="num desktop-only">{{ row.episode_count }}</td>
+    <td class="num strong">{{ row.size_bytes | bytes }}</td>
+    <td class="num desktop-only">{{ _("{n} of {total}").format(n=row.finished_by, total=row.viewers) }}</td>
+    <td class="num muted desktop-only">{{ row.last_played | date }}</td>
+{% endcall %}
+
+{% call(row) group_card(_("Unused movies"), _("recently added titles excluded"), cleanup.unused_movies,
+        ((_("Title"), ""), (_("Size"), "num"), (_("Added"), "num desktop-only"), (_("Last played"), "num desktop-only")),
+        _("No movie has been unused for this long.")) %}
+    <td class="strong truncate" title="{{ row.name }}">{% call link("/item/" ~ row.id) %}{{ row.name }}{% endcall %}
+        {% if row.production_year %}<span class="muted">({{ row.production_year }})</span>{% endif %}</td>
+    <td class="num strong">{{ row.size_bytes | bytes }}</td>
+    <td class="num muted desktop-only">{{ row.date_created | date }}</td>
+    <td class="num muted desktop-only">{{ row.last_played | date if row.last_played else "–" }}</td>
+{% endcall %}
+
+{% call(row) group_card(_("Unused seasons"), _("not one episode played, and nobody is watching the series"), cleanup.unused_seasons,
+        ((_("Title"), ""), (_("Episodes"), "num desktop-only"), (_("Size"), "num"), (_("Added"), "num desktop-only"), (_("Last played"), "num desktop-only")),
+        _("No season has been unused for this long.")) %}
+    <td class="strong truncate" title="{{ season_name(row) }}">{% call link("/series/" ~ row.series_id) %}{{ season_name(row) }}{% endcall %}</td>
+    <td class="num desktop-only">{{ row.episode_count }}</td>
+    <td class="num strong">{{ row.size_bytes | bytes }}</td>
+    <td class="num muted desktop-only">{{ row.date_created | date }}</td>
+    <td class="num muted desktop-only">{{ row.last_played | date if row.last_played else "–" }}</td>
+{% endcall %}
+
+{% if cleanup.kept %}
+<details class="card">
+    <summary><strong>{{ _("Kept") }}</strong> <span class="muted">{{ _n("{n} titles", cleanup.kept | length) }}</span></summary>
+    <div class="table-wrap" style="margin-top:14px"><table>
+        <thead><tr><th>{{ _("Title") }}</th><th class="num">{{ _("Kept since") }}</th><th class="num"></th></tr></thead>
+        <tbody>
+        {% for row in cleanup.kept %}
+        <tr>
+            <td class="strong truncate" title="{{ season_name(row) }}">{% call link(row.url) %}{{ season_name(row) }}{% endcall %}</td>
+            <td class="num muted">{{ row.kept_at | date }}</td>
+            <td class="num">{{ row_button("release", row.title_key, _("Do not keep"), season_name(row)) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</details>
+{% endif %}
+{{ table_window() }}
+{% endblock %}

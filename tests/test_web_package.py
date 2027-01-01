@@ -174,6 +174,7 @@ GET /users/{user_id} user_detail
 GET /users/{user_id}/year/{year} viewer_year_page
 GET /year/{year} server_year_page
 GET /video section_root
+GET /video/cleanup cleanup_page
 GET /video/compare compare
 GET /video/insights insights
 GET /video/insights/top insights_top
@@ -271,6 +272,8 @@ POST /settings/update settings_update
 POST /settings/updates settings_updates
 POST /settings/viewers settings_viewers
 POST /setup setup_submit
+POST /video/cleanup/keep cleanup_keep
+POST /video/cleanup/release cleanup_release
 POST /video/languages/preferred languages_preferred
 '''.strip().splitlines())
 MIDDLEWARE = [('BaseHTTPMiddleware', 'security_headers'), ('BaseHTTPMiddleware', 'legacy_query_middleware'),

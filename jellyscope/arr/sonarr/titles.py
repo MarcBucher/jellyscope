@@ -37,7 +37,7 @@ from .client import NAME, SETTINGS_PREFIX, SonarrClient, SonarrError
 
 log = logging.getLogger("jellyscope.arr")
 
-COLUMNS = ("title_id", "name", "tmdb_id", "tvdb_id", "imdb_id", "added_at", "slug", "synced_at")
+COLUMNS = ("title_id", "name", "tmdb_id", "tvdb_id", "imdb_id", "added_at", "slug", "open_seasons", "synced_at")
 # `jellyfin_id` is left out of the upsert on purpose: only the pairing with Jellyfin's series writes
 # it. If every list from the app rewrote it, an unavailable Jellyfin would delete a pairing already
 # done.
@@ -52,8 +52,8 @@ ID_ORDER = (("tvdb_id", "Tvdb"), ("tmdb_id", "Tmdb"), ("imdb_id", "Imdb"))
 REFRESH = timedelta(days=1)
 # The version of what is stored from the list of series. A list fetched by an older version is fetched
 # again once at once, not after a day: version 2 added the time the title arrived in the app (`added_at`),
-# version 3 the series in the address of its page (`slug`).
-LIST_VERSION = "3"
+# version 3 the series in the address of its page (`slug`), version 4 the seasons with episodes to come (`open_seasons`).
+LIST_VERSION = "4"
 # An added time before this year is no time: .NET sends year 1 for an empty date.
 OLDEST_YEAR = 1990
 
@@ -96,6 +96,23 @@ def _imdb(value: Any) -> str:
     return text if _IMDB.fullmatch(text) else ""
 
 
+def _open_seasons(seasons: Any) -> str:
+    """The numbers of the seasons more episodes are to come to, as "1 3": one is to air, or Sonarr watches the season
+    and has not every episode of it. A season nobody asked Sonarr for stays incomplete for good - it is not open.
+    """
+    numbers = set()
+    for season in seasons if isinstance(seasons, list) else []:
+        if not isinstance(season, dict):
+            continue
+        number, counts = integer(season.get("seasonNumber"), None), season.get("statistics")
+        if number is None or not isinstance(counts, dict):
+            continue
+        missing = (integer(counts.get("episodeFileCount"), 0) or 0) < (integer(counts.get("totalEpisodeCount"), 0) or 0)
+        if counts.get("nextAiring") or (season.get("monitored") is True and missing):
+            numbers.add(number)
+    return " ".join(map(str, sorted(numbers)))
+
+
 def title_rows(records: Any) -> list[dict[str, Any]]:
     """Sonarr's list of series as rows of the table. A broken record is skipped.
 
@@ -118,7 +135,8 @@ def title_rows(records: Any) -> list[dict[str, Any]]:
         rows.append({"title_id": series_id, "name": str(record.get("title") or ""),
                      "tmdb_id": _number(record.get("tmdbId")), "tvdb_id": _number(record.get("tvdbId")),
                      "imdb_id": _imdb(record.get("imdbId")),
-                     "added_at": added, "slug": str(record.get("titleSlug") or "")})
+                     "added_at": added, "slug": str(record.get("titleSlug") or ""),
+                     "open_seasons": _open_seasons(record.get("seasons"))})
     return rows
 
 
@@ -239,6 +257,16 @@ def page_paths(series_ids: Iterable[str]) -> dict[str, str]:
         "SELECT jellyfin_id, slug FROM sonarr_title WHERE synced_at = (SELECT MAX(synced_at) FROM sonarr_title)"
         " AND slug <> '' AND jellyfin_id IN ({})", sorted(set(series_ids)))
     return {str(r["jellyfin_id"]): f"/series/{quote(str(r['slug']), safe='')}" for r in found}
+
+
+def open_seasons() -> set[tuple[str, int]]:
+    """The seasons more episodes are to come to: {(the series' id in Jellyfin, the season's number)}.
+
+    Only of series of the last downloaded list: nothing comes any more to a series Sonarr no longer has.
+    """
+    rows = db.query_all("SELECT jellyfin_id, open_seasons FROM sonarr_title WHERE open_seasons <> '' AND jellyfin_id <> ''"
+                        " AND synced_at = (SELECT MAX(synced_at) FROM sonarr_title)")
+    return {(str(r["jellyfin_id"]), int(number)) for r in rows for number in r["open_seasons"].split()}
 
 
 def delete_titles() -> None:

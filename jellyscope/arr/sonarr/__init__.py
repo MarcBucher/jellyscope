@@ -39,7 +39,7 @@ from .sync import (
     sync_state,
     synchronize,
 )
-from .titles import page_paths, sync_titles, title_rows
+from .titles import open_seasons, page_paths, sync_titles, title_rows
 
 __all__ = [
     "NAME",
@@ -53,6 +53,7 @@ __all__ = [
     "event_from_history",
     "is_connected",
     "live_state",
+    "open_seasons",
     "own_posters",
     "page_paths",
     "poster_missing",

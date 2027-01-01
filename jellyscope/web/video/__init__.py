@@ -8,6 +8,7 @@ names other code reads:
 * `compare` - two periods side by side.
 * `insights` - insights, the full ranking of the most watched titles and
   the partial of the overview card.
+* `cleanup` - what could be deleted, and what is kept (administrator only).
 * `languages` - languages, files without a language, the preferred language.
 
 Without a movie or an episode in Jellyfin every page here answers 404
@@ -19,10 +20,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from ..base import require_content
+from . import cleanup as _cleanup_module
 from . import compare as _compare_module
 from . import insights as _insights_module
 from . import languages as _languages_module
 from . import overview as _overview_module
+from .cleanup import cleanup_keep, cleanup_page, cleanup_release
 from .compare import compare
 from .insights import insights, insights_top, top_items_partial
 from .languages import languages, languages_preferred, languages_undetermined
@@ -30,10 +33,13 @@ from .overview import daily_partial, overview
 
 # Without a movie or an episode in Jellyfin the section is not in the menu and its pages are 404.
 router = APIRouter(dependencies=[Depends(require_content("video"))])
-for _module in (_overview_module, _compare_module, _insights_module, _languages_module):
+for _module in (_overview_module, _compare_module, _insights_module, _cleanup_module, _languages_module):
     router.include_router(_module.router)
 
 __all__ = [
+    "cleanup_keep",
+    "cleanup_page",
+    "cleanup_release",
     "compare",
     "daily_partial",
     "insights",

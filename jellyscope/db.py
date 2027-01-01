@@ -1011,6 +1011,8 @@ MIGRATIONS: dict[str, dict[str, str]] = {
         # The series in the address of its page in Sonarr, for the links of Insights (app_links.py). The next sync
         # fetches the list of series again to fill it in (LIST_VERSION in arr/sonarr/titles.py).
         "slug": "TEXT NOT NULL DEFAULT ''",
+        # The seasons more episodes are to come to, for the clean-up page (cleanup.py). Filled in the same way.
+        "open_seasons": "TEXT NOT NULL DEFAULT ''",
     },
     "scan_log": {
         # A task's message as an English key with its values apart (21. 11. 2026), so each reader gets
@@ -1352,7 +1354,7 @@ TABLES = ("libraries", "users", "items", "item_versions", "item_streams",
           "forgettings", "playback", "detailed_map_tile", "sonarr_event", "sonarr_title", "radarr_event", "radarr_title",
           "lidarr_event", "lidarr_title", "readarr_event", "readarr_title", "seerr_request", "bazarr_event",
           "prowlarr_hour", "prowlarr_grab", "prowlarr_indexer", "prowlarr_sample",
-          "music_artist", "music_album", "music_track", "book", "webhooks")
+          "music_artist", "music_album", "music_track", "book", "webhooks", "cleanup_keep")
 
 
 # The bin of forgotten viewers. On forgetting, rows are **moved** here, so

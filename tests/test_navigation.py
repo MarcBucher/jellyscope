@@ -120,12 +120,12 @@ entries = navigation.menu(admin, "/video/compare")
 check(sections(entries) == ["video", "music", "books", "arr", "seerr", "library", "network", "users", "history", "settings"],
       f"the administrator's menu has every section with content ({sections(entries)})")
 video = entry(entries, "video")
-check([p["label"] for p in video["pages"]] == ["Přehled", "Srovnání", "Zjištění", "Jazyky"]
-      and [p["url"] for p in video["pages"]] == ["/video/overview", "/video/compare", "/video/insights", "/video/languages"],
-      f"Movies & series: Overview, Comparison, Insights, Languages ({[p['label'] for p in video['pages']]})")
+check([p["label"] for p in video["pages"]] == ["Přehled", "Srovnání", "Zjištění", "Úklid", "Jazyky"]
+      and [p["url"] for p in video["pages"]] == ["/video/overview", "/video/compare", "/video/insights", "/video/cleanup", "/video/languages"],
+      f"Movies & series: Overview, Comparison, Insights, Clean-up, Languages ({[p['label'] for p in video['pages']]})")
 check(video["label"] == "Filmy a seriály" and video["url"] == "/video/overview", "the section is labelled and opens its first page")
 check(video["active"] and video["expanded"] and not entry(entries, "music")["expanded"]
-      and [p["active"] for p in video["pages"]] == [False, True, False, False],
+      and [p["active"] for p in video["pages"]] == [False, True, False, False, False],
       "only the section of the open page is expanded, its page is active")
 check(navigation.current_title(entries) == "Filmy a seriály · Srovnání",
       f"the burger says Section · Page ({navigation.current_title(entries)})")

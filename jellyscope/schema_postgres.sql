@@ -451,6 +451,7 @@ CREATE TABLE IF NOT EXISTS sonarr_title (
     imdb_id         TEXT NOT NULL DEFAULT '',   -- tt1234567
     jellyfin_id     TEXT NOT NULL DEFAULT '',   -- the id of the series in Jellyfin (items.series_id), without dashes
     slug            TEXT NOT NULL DEFAULT '',   -- titleSlug: the series in the address of its page in Sonarr (app_links.py)
+    open_seasons    TEXT NOT NULL DEFAULT '',   -- "1 3": the seasons more episodes are to come to (cleanup.py)
     added_at        TEXT,                       -- when the series came into Sonarr (UTC); NULL = Sonarr did not say
     synced_at       TEXT                        -- when Jellyscope last saw it in Sonarr
 );
@@ -814,4 +815,13 @@ CREATE TABLE IF NOT EXISTS webhooks (
     events      TEXT NOT NULL DEFAULT '',
     enabled     INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT NOT NULL
+);
+
+
+-- What the administrator keeps: it is not offered on the clean-up page any more (cleanup.py). The key is the title's,
+-- not the file's ("movie:603", "season:<series id>:2"), so it holds when a file is replaced by a better one.
+CREATE TABLE IF NOT EXISTS cleanup_keep (
+    title_key TEXT PRIMARY KEY,
+    name      TEXT NOT NULL,        -- for when the title leaves the library
+    kept_at   TEXT NOT NULL         -- UTC
 );
