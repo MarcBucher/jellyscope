@@ -18,20 +18,28 @@ router = APIRouter()
 PAGE = "/video/cleanup"
 # The page's own period, apart from the one the statistics share (cleanup.PERIODS).
 SESSION_KEY = "cleanup_days"
+SHOW_KEY = "cleanup_show"
 PERIOD_LABELS = {30: "30 days", 60: "60 days", 90: "90 days", 365: "1 year"}
+SHOW_LABELS = {cleanup.PLAYED: "Already played", cleanup.NEVER: "Never played", cleanup.ALL: "All#titles"}
+
+
+def _choice(request: Request, key: str, asked: Any, choices: tuple, default: Any) -> Any:
+    """The asked choice, else the remembered one, else the default. An asked one is remembered."""
+    if asked in choices:
+        request.session[key] = asked
+        return asked
+    remembered = request.session.get(key)
+    return remembered if remembered in choices else default
 
 
 @router.get(PAGE, response_class=HTMLResponse)
-def cleanup_page(request: Request, days: int | None = None, account: dict[str, Any] = Depends(require_admin)):
-    """What could go. The chosen period is remembered, so it holds after a button of the page too."""
-    if days in cleanup.PERIODS:
-        request.session[SESSION_KEY] = days
-    else:
-        remembered = request.session.get(SESSION_KEY)
-        days = remembered if remembered in cleanup.PERIODS else cleanup.DEFAULT_PERIOD
+def cleanup_page(request: Request, days: int | None = None, show: str = "", account: dict[str, Any] = Depends(require_admin)):
+    """What could go. Both choices are remembered, so they hold after a button of the page too."""
+    days = _choice(request, SESSION_KEY, days, cleanup.PERIODS, cleanup.DEFAULT_PERIOD)
+    show = _choice(request, SHOW_KEY, show, cleanup.SHOWS, cleanup.DEFAULT_SHOW)
     return templates.TemplateResponse(request, "video/cleanup.html", _context(
         request, account, quiet_days=days, quiet_periods=[(p, PERIOD_LABELS[p]) for p in cleanup.PERIODS],
-        cleanup=cleanup.overview(days)))
+        show=show, shows=list(SHOW_LABELS.items()), cleanup=cleanup.overview(days, show)))
 
 
 @router.post(f"{PAGE}/keep")
