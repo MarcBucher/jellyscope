@@ -98,7 +98,8 @@ def _season_groups(since: str, grace_until: str) -> tuple[list[dict[str, Any]], 
 
     Whoever watched the series since then without having finished the season holds it back in both groups: with one
     viewer in the third season, the fourth nobody has opened yet is next, not unused. Whoever paused for longer
-    has given the series up and holds nothing.
+    has given the series up and holds nothing. Nor does whoever has finished a later season hold the earlier ones:
+    they will hardly return to an episode they skipped, or watched where nobody recorded it.
     """
     by_season: dict[tuple[str, int], list[dict[str, Any]]] = {}
     series_last: dict[tuple[str, str], str] = {}        # (series, viewer): their last play of any of its episodes
@@ -113,12 +114,21 @@ def _season_groups(since: str, grace_until: str) -> tuple[list[dict[str, Any]], 
 
     expected = sonarr.open_seasons() if sonarr.is_connected() else set()
     finished, unused = [], []
-    for season in _seasons():
+    seasons = _seasons()
+    furthest: dict[tuple[str, str], int] = {}           # (series, viewer): the last season they have finished
+    for season in seasons:
+        for v in by_season.get((season["series_id"], season["season"]), []):
+            if v["finished"] >= season["episode_count"]:
+                who = season["series_id"], v["viewer"]
+                furthest[who] = max(furthest.get(who, 0), season["season"])
+    for season in seasons:
         place = season["series_id"], season["season"]
         viewers = by_season.get(place, [])
         done = {v["viewer"] for v in viewers if v["finished"] >= season["episode_count"]}
         last_played = max((v["last_played"] for v in viewers), default="")
-        if last_played >= since or current.get(season["series_id"], set()) - done:
+        on_the_way = {viewer for viewer in current.get(season["series_id"], ())
+                      if furthest.get((season["series_id"], viewer), 0) < season["season"]}
+        if last_played >= since or on_the_way:
             continue
         added = (season["date_created"] or "")[:10]
         row = {**season, "key": season_key(*place), "type": "Episode", "last_played": last_played,
