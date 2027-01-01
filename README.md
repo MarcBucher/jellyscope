@@ -57,9 +57,9 @@ at (`http://radarr:7878` in Docker), fill in *Address in the browser* in
 It lists what has been quiet for 60 days (or 30, 90 or a year): **finished
 seasons**, which somebody has watched to the last episode, **unused movies**
 and **unused seasons**. A season waits while anybody is still watching the
-series, while it is getting new episodes and, with Sonarr connected, while
-Sonarr expects more. *Keep* takes a title off the list for good, also when
-its file is replaced by a better one.
+series (until they finish a later season), while it is getting new episodes
+and, with Sonarr connected, while Sonarr expects more. *Keep* takes a title
+off the list for good, also when its file is replaced by a better one.
 
 **Overview** shows what is playing right now, what was added, and the
 numbers for the chosen period.
